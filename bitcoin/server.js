@@ -13060,7 +13060,14 @@ body {
 
     drawHeader();
     var y = 96;
-    var COL_SPLIT = MARGIN + 205; // left: flight details; right: good-to-know chips
+    // The airline logo gets its own fixed-size box in the left margin of
+    // every row — big enough to actually read as a logo, not the small
+    // inline icon this used to be — so LOGO_GUTTER is reserved before the
+    // flight-details text starts, on every row whether or not that row's
+    // logo loaded, so the text column still lines up row to row.
+    var LOGO_BOX = 32, LOGO_MAX_W = 44, LOGO_GUTTER = LOGO_MAX_W + 14;
+    var TEXT_X = MARGIN + LOGO_GUTTER;
+    var COL_SPLIT = TEXT_X + 205; // left: flight details; right: good-to-know chips
 
     picked.forEach(function (r, idx) {
       var chips = goodToKnowChips(r);
@@ -13069,22 +13076,39 @@ body {
         (r.flightNumbers.length ? 1 : 0) +
         (!r.nonstop && r.layovers.length ? 1 : 0) +
         (r.aircraft.length ? 1 : 0);
-      var contentH = Math.max(leftLines * 14, chipRows.length * 15);
+      var contentH = Math.max(leftLines * 14, chipRows.length * 15, LOGO_BOX);
       var blockHeight = 16 + contentH + 16;
       if (y + blockHeight > 740) { doc.addPage(); drawHeader(); y = 96; }
 
+      var blockTop = y - 14;
       if (idx % 2 === 0) {
         doc.setFillColor(ROW_TINT[0], ROW_TINT[1], ROW_TINT[2]);
-        doc.rect(MARGIN - 10, y - 14, PAGE_W - 2 * (MARGIN - 10), blockHeight, "F");
+        doc.rect(MARGIN - 10, blockTop, PAGE_W - 2 * (MARGIN - 10), blockHeight, "F");
+      }
+
+      // Airline logo, vertically centered against the row's full height —
+      // drawn before the text so a missing/failed logo just leaves that
+      // row's gutter blank rather than shifting anything.
+      var logo = r.logo && logoByUrl[r.logo];
+      if (logo) {
+        // Scaled to fit inside the LOGO_MAX_W x LOGO_BOX box on whichever
+        // axis is tighter, so a wide wordmark-style logo and a tall/square
+        // one both keep their real proportions instead of one axis getting
+        // stretched to fill the box.
+        var naturalW = logo.w || LOGO_BOX, naturalH = logo.h || LOGO_BOX;
+        var logoScale = Math.min(LOGO_MAX_W / naturalW, LOGO_BOX / naturalH);
+        var logoW = naturalW * logoScale, logoH = naturalH * logoScale;
+        var logoX = MARGIN + (LOGO_MAX_W - logoW) / 2;
+        var logoY = blockTop + (blockHeight - logoH) / 2;
+        try { doc.addImage(logo.dataUrl, "PNG", logoX, logoY, logoW, logoH); } catch (e) {}
       }
 
       // Headline is the route itself — departure airport/time, arrival
-      // airport/time — not the airline, which is demoted to the line below
-      // it alongside its logo.
+      // airport/time — not the airline, which is demoted to the line below.
       doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(20, 20, 20);
       var headLead = (idx + 1) + ".  " + r.depAirport + " " + r.depTime;
-      doc.text(headLead, MARGIN, y);
-      var headArrowX = MARGIN + doc.getTextWidth(headLead) + 8;
+      doc.text(headLead, TEXT_X, y);
+      var headArrowX = TEXT_X + doc.getTextWidth(headLead) + 8;
       var headArrowW = drawArrowGlyph(headArrowX, y, 12, [20, 20, 20]);
       doc.text(r.arrAirport + " " + r.arrTime + (r.dayOffset ? " (+1 day)" : ""), headArrowX + headArrowW + 8, y);
 
@@ -13107,27 +13131,19 @@ body {
       drawChipRows(chipRows, COL_SPLIT, colTop);
 
       y = colTop;
-      var logo = r.logo && logoByUrl[r.logo];
-      var lineX = MARGIN;
-      if (logo) {
-        var logoH = 12, logoW = logo.w && logo.h ? logoH * (logo.w / logo.h) : logoH;
-        logoW = Math.min(logoW, 24);
-        try { doc.addImage(logo.dataUrl, "PNG", MARGIN, y - 9, logoW, logoH); } catch (e) {}
-        lineX = MARGIN + logoW + 6;
-      }
       doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(70, 70, 70);
       doc.text(r.airlines.join(" / ") + "   ·   " + (r.totalDurationLabel || "") + "   ·   " +
-        (r.nonstop ? "Nonstop" : r.stops + " stop" + (r.stops > 1 ? "s" : "")), lineX, y);
+        (r.nonstop ? "Nonstop" : r.stops + " stop" + (r.stops > 1 ? "s" : "")), TEXT_X, y);
       y += 14;
 
-      if (r.flightNumbers.length) { doc.text("Flight " + r.flightNumbers.join(", "), MARGIN, y); y += 14; }
+      if (r.flightNumbers.length) { doc.text("Flight " + r.flightNumbers.join(", "), TEXT_X, y); y += 14; }
       if (!r.nonstop && r.layovers.length) {
         doc.text("Layover: " + r.layovers.map(function (l) {
           return (l.durationLabel || "?") + " in " + (l.id || l.name) + (l.overnight ? " (overnight)" : "");
-        }).join("; "), MARGIN, y);
+        }).join("; "), TEXT_X, y);
         y += 14;
       }
-      if (r.aircraft.length) { doc.text("Aircraft: " + r.aircraft.join(", "), MARGIN, y); y += 14; }
+      if (r.aircraft.length) { doc.text("Aircraft: " + r.aircraft.join(", "), TEXT_X, y); y += 14; }
 
       y = colTop + contentH + 16;
     });
