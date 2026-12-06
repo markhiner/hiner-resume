@@ -163,12 +163,16 @@ TICKER = [
     "HEAVY SNOW FOR THE ROCKIES; SEVERE STORMS POSSIBLE IN SOUTHEAST SUNDAY",
 ]
 
-DIALS = [
-    # label, unit, lo, hi, start, redline-from
-    ("NEWS VELOCITY", "STORIES/HR", 0, 60, 41, 45),
-    ("SOCIAL HEAT", "INDEX", 0, 100, 78, 80),
-    ("SAT SIGNAL", "dB", 0, 20, 14, 99),
-    ("RATINGS PROJ.", "K VIEWERS", 0, 800, 520, 650),
+FEEDS = [
+    # rx, source, path, format, nominal Mbps, nominal latency ms, state, tally
+    (1, "STUDIO B  NYC", "FIBER", "1080i59.94", 145.0, 12, "LOCKED", "PGM"),
+    (2, "DC BUREAU  CAM 2", "FIBER", "1080i59.94", 145.0, 18, "LOCKED", "PVW"),
+    (3, "PENTAGON POOL", "FIBER", "1080i59.94", 50.0, 22, "LOCKED", ""),
+    (4, "CAPITOL HILL  LU-12", "BONDED", "1080i59.94", 6.5, 1100, "LOCKED", ""),
+    (5, "SAN ANTONIO  LU-07", "BONDED", "1080i59.94", 5.0, 1400, "LOCKED", ""),
+    (6, "CONROE  SNG-3", "KU SAT", "1080i59.94", 18.0, 620, "ACQUIRING", ""),
+    (7, "TEL AVIV POOL", "IP/SRT", "1080i50", 20.0, 280, "LOCKED", ""),
+    (8, "WH NORTH LAWN", "FIBER", "1080i59.94", 50.0, 15, "STANDBY", ""),
 ]
 
 STATUS_COLORS = {
@@ -177,6 +181,10 @@ STATUS_COLORS = {
     "DROPPED": RED, "PROMO": "#b07cff", "EN ROUTE": AMBER, "PKG CUT": GREEN,
     "TAPED": NN_CYAN, "STUDIO": NN_CYAN,
 }
+
+
+def f_nom(f):
+    return f[4]
 
 
 def status_color(s):
@@ -227,8 +235,11 @@ class Dashboard:
         self.next_alert = self.t0 + 6
         self.shake_until = 0.0
 
-        self.dial_val = [d[4] for d in DIALS]
-        self.dial_tgt = [d[4] for d in DIALS]
+        self.feed_rate = [f[4] for f in FEEDS]
+        self.feed_lat = [float(f[5]) for f in FEEDS]
+        self.feed_drop_until = [0.0] * len(FEEDS)
+        self.lkfs = -24.0
+        self.lkfs_short = -24.0
         self.unconf_prog = [random.uniform(0.2, 0.7) for _ in UNCONFIRMED]
         self.checkin = [random.randint(20, 600) for _ in ASSIGNMENTS]
         self.vu = [0.0] * 24
@@ -354,19 +365,22 @@ class Dashboard:
         self.draw_guests()
         self.draw_assignments()
         self.draw_urgent()
-        self.draw_dials()
+        self.draw_feeds()
         self.draw_unconfirmed()
         self.draw_weather()
         self.draw_ticker()
         self.root.after(int(1000 / FPS), self.tick)
 
     def _simulate(self):
-        for i, d in enumerate(DIALS):
-            lo, hi = d[2], d[3]
-            if random.random() < 0.04:
-                self.dial_tgt[i] = max(lo, min(hi, self.dial_tgt[i] + random.uniform(-0.18, 0.18) * (hi - lo)))
-            jitter = random.uniform(-0.006, 0.006) * (hi - lo)
-            self.dial_val[i] += (self.dial_tgt[i] - self.dial_val[i]) * 0.08 + jitter
+        for i, f in enumerate(FEEDS):
+            nom_rate, nom_lat, path = f[4], f[5], f[2]
+            wobble = 0.35 if path == "BONDED" else (0.04 if path in ("KU SAT", "IP/SRT") else 0.004)
+            self.feed_rate[i] += (nom_rate * random.uniform(1 - wobble, 1 + wobble * 0.4) - self.feed_rate[i]) * 0.15
+            self.feed_lat[i] += (nom_lat * random.uniform(0.85, 1.25) - self.feed_lat[i]) * 0.1
+            if path == "BONDED" and random.random() < 0.002:
+                self.feed_drop_until[i] = self.now_ts + random.uniform(1.5, 4)
+        self.lkfs_short += (random.gauss(-23.6, 1.6) - self.lkfs_short) * 0.25
+        self.lkfs += (self.lkfs_short - self.lkfs) * 0.01
         for i in range(len(self.unconf_prog)):
             self.unconf_prog[i] += random.uniform(0, 0.0025)
             if self.unconf_prog[i] > 0.97:
@@ -527,44 +541,58 @@ class Dashboard:
                 self.text(x + 176, row + 1 + k * 14, ln, 10, col)
             row += 34.5
         if self.now_ts < self.shake_until:
-            self.text(x + w - 16, y + h - 14, "●● BZZZT ●●", 11, RED, anchor="e", fam=MONO)
+            self.text(x + w - 16, y + h - 14, "● NEW ITEM  //  ACK REQUIRED", 10, RED, anchor="e", fam=MONO)
 
-    def draw_dials(self):
+    def draw_feeds(self):
         x, y, w, h = 1284, 122, 618, 230
-        x = self.panel(x, y, w, h, "NETWORK TELEMETRY", NN_BLUE, right="LIVE")
-        r = 58
-        for i, (label, unit, lo, hi, _s, red) in enumerate(DIALS):
-            cx = x + 80 + i * 152
-            cy = y + 128
-            v = self.dial_val[i]
-            frac = (v - lo) / (hi - lo)
-            # face
-            self.oval(cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6, fill="#050b16", outline=GRID, width=2)
-            self.arc(cx - r, cy - r, cx + r, cy + r, start=-30, extent=240, style="arc", outline=NN_BLUE_D, width=6)
-            if red < hi:
-                rf = (red - lo) / (hi - lo)
-                self.arc(cx - r, cy - r, cx + r, cy + r, start=-30, extent=240 * (1 - rf), style="arc",
-                         outline=RED if (frac >= rf and self.blink(0.4)) else RED_D, width=6)
-            self.arc(cx - r, cy - r, cx + r, cy + r, start=210 - 240 * frac, extent=240 * frac, style="arc",
-                     outline=NN_CYAN, width=3)
-            for k in range(11):
-                a = math.radians(210 - 24 * k)
-                self.line(cx + math.cos(a) * (r - 12), cy - math.sin(a) * (r - 12),
-                          cx + math.cos(a) * (r - 4), cy - math.sin(a) * (r - 4), fill=DIM, width=1)
-            a = math.radians(210 - 240 * frac)
-            self.line(cx, cy, cx + math.cos(a) * (r - 8), cy - math.sin(a) * (r - 8), fill=RED, width=3)
-            self.oval(cx - 6, cy - 6, cx + 6, cy + 6, fill=WHITE, outline="")
-            disp = f"{v:,.0f}" if hi > 50 else f"{v:,.1f}"
-            self.text(cx, cy + 30, disp, 15, WHITE, anchor="center", fam=MONO)
-            self.text(cx, y + 54, label, 10, WHITE, anchor="center")
-            self.text(cx, cy + 50, unit, 8, DIM, anchor="center", fam=MONO)
-        # oscilloscope strip
-        pts = []
-        for k in range(120):
-            px = x + 12 + k * (w - 24) / 119
-            py = y + h - 16 + math.sin(k * 0.35 + self.now_ts * 9) * 5 * math.sin(self.now_ts * 1.3 + k * 0.05)
-            pts += [px, py]
-        self.line(*pts, fill=GREEN, width=1)
+        x = self.panel(x, y, w, h, "INCOMING FEEDS  //  ROUTER", NN_BLUE, right="RX 1-8")
+        cols = (("RX", 14), ("SOURCE", 52), ("PATH", 212), ("FORMAT", 274), ("Mbps", 380), ("LAT ms", 430), ("SIG", 476), ("STATE", 516))
+        for lbl, cx in cols:
+            self.text(x + cx, y + 38, lbl, 8, DIMMER, fam=MONO)
+        row = y + 51
+        for i, (rx, src, path, fmt, _r, _l, state, tally) in enumerate(FEEDS):
+            dropped = self.now_ts < self.feed_drop_until[i]
+            st = "RECONNECT" if dropped else state
+            if tally:
+                tc = RED if tally == "PGM" else GREEN
+                self.rect(x + 8, row - 2, x + 44, row + 14, fill=tc, outline="")
+                self.text(x + 26, row + 6, tally, 8, WHITE, anchor="center", fam=MONO)
+            else:
+                self.text(x + 26, row + 6, "%02d" % rx, 10, DIM, anchor="center", fam=MONO)
+            self.text(x + 52, row, src, 10, WHITE if state != "STANDBY" else DIM)
+            self.text(x + 212, row + 1, path, 9, NN_CYAN, fam=MONO)
+            self.text(x + 274, row + 1, fmt, 9, DIM, fam=MONO)
+            live = st in ("LOCKED",)
+            rate = self.feed_rate[i] if live else 0.0
+            lat = self.feed_lat[i] if live else 0
+            self.text(x + 420, row + 1, ("%.1f" % rate) if live else "--", 9, WHITE, anchor="ne", fam=MONO)
+            self.text(x + 468, row + 1, ("%d" % lat) if live else "--", 9,
+                      AMBER if live and lat > 1300 else WHITE, anchor="ne", fam=MONO)
+            # signal bars
+            q = 0 if not live else 5 if path == "FIBER" else max(1, min(5, int(rate / f_nom(FEEDS[i]) * 5 + 0.5)))
+            if st == "ACQUIRING":
+                q = int(self.now_ts * 3) % 4
+            for k in range(5):
+                bx = x + 476 + k * 6
+                self.rect(bx, row + 11 - k * 2.4, bx + 4, row + 13,
+                          fill=(GREEN if q >= 4 else AMBER if q >= 2 else RED) if k < q else "#16202f", outline="")
+            sc = {"LOCKED": GREEN, "ACQUIRING": AMBER, "STANDBY": DIM, "RECONNECT": RED}[st]
+            flash = st in ("ACQUIRING", "RECONNECT")
+            if not flash or self.blink(0.6):
+                self.text(x + 516, row + 1, st, 9, sc, fam=MONO)
+            row += 19.5
+        # program loudness (ATSC A/85 target -24 LKFS)
+        self.text(x + 14, y + h - 14, "PGM LOUDNESS", 8, DIMMER, anchor="w", fam=MONO)
+        bx1, bx2 = x + 98, x + w - 150
+        lo, hi = -40.0, -10.0
+        def px(v):
+            return bx1 + (bx2 - bx1) * (min(hi, max(lo, v)) - lo) / (hi - lo)
+        self.rect(bx1, y + h - 19, bx2, y + h - 9, fill="#0d1a2c", outline="")
+        sv = self.lkfs_short
+        self.rect(bx1, y + h - 19, px(sv), y + h - 9,
+                  fill=GREEN if sv < -20 else (AMBER if sv < -16 else RED), outline="")
+        self.line(px(-24), y + h - 23, px(-24), y + h - 5, fill=WHITE, width=1)
+        self.text(x + w - 14, y + h - 14, "I %.1f  S %.1f LKFS" % (self.lkfs, sv), 9, WHITE, anchor="e", fam=MONO)
 
     def draw_unconfirmed(self):
         x, y, w, h = 1284, 364, 618, 336
