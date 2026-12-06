@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>BTC Backup Ticker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: single centered column, big tabular price up top, two raw
+     exchange feeds below it, secondary stats, footer note. Nothing fetched
+     from anywhere but Coinbase's and Bitstamp's own public WS endpoints. */
+  :root {
+    --bg: #0a0b0d;
+    --panel: #15171b;
+    --border: #272b31;
+    --fg: #f3f4f6;
+    --muted: #8b9099;
+    --accent: #f7931a;
+    --up: #2ecc71;
+    --down: #ff5c5c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%; margin: 0; background: var(--bg); color: var(--fg);
+    font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    padding: calc(28px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-left, 0px)) 28px max(16px, env(safe-area-inset-right, 0px));
+    gap: 22px;
+  }
+  .wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
+
+  .banner {
+    background: linear-gradient(180deg, #2a1c06, #1a1306 70%);
+    border: 1px solid #4a3410; border-radius: 10px; padding: 11px 14px;
+    font-size: 12.5px; line-height: 1.5; color: #e8c383;
+  }
+  .banner b { color: var(--accent); }
+
+  .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 1.2px; color: var(--muted);
+    text-transform: uppercase; text-align: center;
+  }
+
+  .price-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px 18px; text-align: center;
+  }
+  .price {
+    font-family: "Space Grotesk", sans-serif; font-weight: 700;
+    font-size: clamp(40px, 12vw, 56px); font-variant-numeric: tabular-nums;
+    transition: color 0.4s ease; letter-spacing: -0.5px;
+  }
+  .price.flash-up { color: var(--up); }
+  .price.flash-down { color: var(--down); }
+  .price-sub { margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .price-sub .delta { font-weight: 600; }
+  .delta.up { color: var(--up); }
+  .delta.down { color: var(--down); }
+
+  canvas#spark { width: 100%; height: 56px; display: block; margin-top: 14px; }
+
+  .feeds { display: flex; flex-direction: column; gap: 10px; }
+  .feed-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .dot.live { background: var(--up); box-shadow: 0 0 0 3px rgba(46,204,113,0.18); }
+  .dot.down { background: var(--down); }
+  .feed-name { font-weight: 600; font-size: 14px; min-width: 76px; }
+  .feed-price { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--fg); flex: 1; min-width: 0; }
+  .feed-age { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.4px; text-transform: uppercase; }
+  .stat-value { font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; margin-top: 2px; }
+
+  footer { text-align: center; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    <b>Temporary backup.</b> This page connects directly to Coinbase and Bitstamp's own public live feeds — the same two sources your server blends — so it keeps working while your server is down. Just close this tab once it's back.
+  </div>
+
+  <div class="eyebrow">BTC / USD &middot; live blend</div>
+
+  <div class="price-card">
+    <div class="price" id="price">&ndash;</div>
+    <div class="price-sub" id="priceSub">waiting for a feed&hellip;</div>
+    <canvas id="spark" width="760" height="112"></canvas>
+  </div>
+
+  <div class="feeds">
+    <div class="feed-row">
+      <div class="dot" id="dotCoinbase"></div>
+      <div class="feed-name">Coinbase</div>
+      <div class="feed-price" id="priceCoinbase">&ndash;</div>
+      <div class="feed-age" id="ageCoinbase">&ndash;</div>
+    </div>
+    <div class="feed-row">
+      <div class="dot" id="dotBitstamp"></div>
+      <div class="feed-name">Bitstamp</div>
+      <div class="feed-price" id="priceBitstamp">&ndash;</div>
+      <div class="feed-age" id="ageBitstamp">&ndash;</div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Bid</div><div class="stat-value" id="bid">&ndash;</div></div>
+    <div class="stat"><div class="stat-label">Ask</div><div class="stat-value" id="ask">&ndash;</div></div>
+    <div class="stat"><div class="stat-label">24h High</div><div class="stat-value" id="high24">&ndash;</div></div>
+    <div class="stat"><div class="stat-label">24h Low</div><div class="stat-value" id="low24">&ndash;</div></div>
+  </div>
+
+  <footer>
+    Reconnects on its own if a feed drops. Bid/ask/24h range come from Coinbase's ticker only, same as your server.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var COINBASE_WS = "wss://ws-feed.exchange.coinbase.com";
+  var BITSTAMP_WS = "wss://ws.bitstamp.net";
+  var PING_MS = 8000;
+  var FEED_FRESH_MS = 5000, FEED_TAU_MS = 10000, FEED_MIN_WEIGHT = 0.02;
+  var SPARK_WINDOW_MS = 3 * 60 * 1000;
+
+  var ex = {
+    coinbase: { price: null, bid: null, ask: null, high24: null, low24: null, ts: null, connected: false, delay: 1000, socket: null },
+    bitstamp: { price: null, ts: null, connected: false, delay: 1000, socket: null },
+  };
+  var lastShownPrice = null;
+  var spark = []; // { t, avg }
+
+  function fmtUsd(n) {
+    if (n == null || !isFinite(n)) return "–";
+    return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtAge(ts) {
+    if (ts == null) return "–";
+    var s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (s < 60) return s + "s ago";
+    return Math.round(s / 60) + "m ago";
+  }
+
+  function feedWeight(feed, now) {
+    if (feed.price == null || feed.ts == null) return 0;
+    var age = now - feed.ts;
+    if (age <= FEED_FRESH_MS) return 1;
+    var w = Math.exp(-(age - FEED_FRESH_MS) / FEED_TAU_MS);
+    return w < FEED_MIN_WEIGHT ? 0 : w;
+  }
+  function currentAverage() {
+    var now = Date.now();
+    var c = ex.coinbase, b = ex.bitstamp;
+    var wc = feedWeight(c, now), wb = feedWeight(b, now);
+    var total = wc + wb;
+    if (total > 0) return ((c.price || 0) * wc + (b.price || 0) * wb) / total;
+    if (c.price != null && b.price != null) return (c.ts || 0) >= (b.ts || 0) ? c.price : b.price;
+    if (c.price != null) return c.price;
+    if (b.price != null) return b.price;
+    return null;
+  }
+
+  function connectCoinbase() {
+    var ws;
+    try { ws = new WebSocket(COINBASE_WS); } catch (e) { scheduleReconnect("coinbase", connectCoinbase); return; }
+    ex.coinbase.socket = ws;
+    ws.onopen = function () {
+      ex.coinbase.delay = 1000;
+      ex.coinbase.connected = true;
+      try { ws.send(JSON.stringify({ type: "subscribe", product_ids: ["BTC-USD"], channels: ["ticker"] })); } catch (e) {}
+    };
+    ws.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.type !== "ticker" || msg.product_id !== "BTC-USD") return;
+      var price = parseFloat(msg.price);
+      if (!isFinite(price)) return;
+      ex.coinbase.price = price;
+      if (msg.best_bid) ex.coinbase.bid = parseFloat(msg.best_bid);
+      if (msg.best_ask) ex.coinbase.ask = parseFloat(msg.best_ask);
+      if (msg.high_24h) ex.coinbase.high24 = parseFloat(msg.high_24h);
+      if (msg.low_24h) ex.coinbase.low24 = parseFloat(msg.low_24h);
+      ex.coinbase.ts = Date.now();
+      onTick();
+    };
+    ws.onclose = function () { ex.coinbase.connected = false; scheduleReconnect("coinbase", connectCoinbase); };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+  }
+  function connectBitstamp() {
+    var ws;
+    try { ws = new WebSocket(BITSTAMP_WS); } catch (e) { scheduleReconnect("bitstamp", connectBitstamp); return; }
+    ex.bitstamp.socket = ws;
+    ws.onopen = function () {
+      ex.bitstamp.delay = 1000;
+      ex.bitstamp.connected = true;
+      try { ws.send(JSON.stringify({ event: "bts:subscribe", data: { channel: "live_trades_btcusd" } })); } catch (e) {}
+    };
+    ws.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.event !== "trade") return;
+      var data = msg.data;
+      if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+      if (!data) return;
+      var price = parseFloat(data.price);
+      if (!isFinite(price)) return;
+      ex.bitstamp.price = price;
+      ex.bitstamp.ts = Date.now();
+      onTick();
+    };
+    ws.onclose = function () { ex.bitstamp.connected = false; scheduleReconnect("bitstamp", connectBitstamp); };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+  }
+  function scheduleReconnect(key, fn) {
+    var delay = ex[key].delay;
+    setTimeout(fn, delay);
+    ex[key].delay = Math.min(delay * 2, 30000);
+  }
+
+  // A protocol ping keeps each socket's underlying TCP connection alive
+  // through idle stretches, same reason the server does it — a quiet
+  // market is not the same thing as a dead feed. The browser WebSocket API
+  // has no ping frame of its own, so a harmless no-op message stands in.
+  setInterval(function () {
+    [ex.coinbase.socket, ex.bitstamp.socket].forEach(function (ws) {
+      if (ws && ws.readyState === WebSocket.OPEN) { try { ws.send(""); } catch (e) {} }
+    });
+  }, PING_MS);
+
+  function onTick() {
+    var avg = currentAverage();
+    if (avg != null) spark.push({ t: Date.now(), avg: avg });
+    var cutoff = Date.now() - SPARK_WINDOW_MS;
+    while (spark.length && spark[0].t < cutoff) spark.shift();
+  }
+
+  var elPrice = document.getElementById("price");
+  var elPriceSub = document.getElementById("priceSub");
+  var elPriceCoinbase = document.getElementById("priceCoinbase");
+  var elPriceBitstamp = document.getElementById("priceBitstamp");
+  var elAgeCoinbase = document.getElementById("ageCoinbase");
+  var elAgeBitstamp = document.getElementById("ageBitstamp");
+  var elDotCoinbase = document.getElementById("dotCoinbase");
+  var elDotBitstamp = document.getElementById("dotBitstamp");
+  var elBid = document.getElementById("bid");
+  var elAsk = document.getElementById("ask");
+  var elHigh24 = document.getElementById("high24");
+  var elLow24 = document.getElementById("low24");
+  var sparkCanvas = document.getElementById("spark");
+  var sparkCtx = sparkCanvas.getContext("2d");
+
+  function dotClass(connected, ts) {
+    if (!connected) return "dot";
+    if (ts != null && Date.now() - ts < 20000) return "dot live";
+    return "dot down";
+  }
+
+  function drawSpark() {
+    var w = sparkCanvas.width, h = sparkCanvas.height;
+    sparkCtx.clearRect(0, 0, w, h);
+    if (spark.length < 2) return;
+    var vals = spark.map(function (p) { return p.avg; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if (max - min < 1) { max += 1; min -= 1; }
+    var t0 = spark[0].t, t1 = spark[spark.length - 1].t;
+    var tSpan = Math.max(1, t1 - t0);
+    var pad = 4;
+    function x(t) { return pad + ((t - t0) / tSpan) * (w - pad * 2); }
+    function y(v) { return h - pad - ((v - min) / (max - min)) * (h - pad * 2); }
+
+    var rising = spark[spark.length - 1].avg >= spark[0].avg;
+    sparkCtx.strokeStyle = rising ? "#2ecc71" : "#ff5c5c";
+    sparkCtx.lineWidth = 2.5;
+    sparkCtx.beginPath();
+    spark.forEach(function (p, i) {
+      var px = x(p.t), py = y(p.avg);
+      if (i === 0) sparkCtx.moveTo(px, py); else sparkCtx.lineTo(px, py);
+    });
+    sparkCtx.stroke();
+
+    var last = spark[spark.length - 1];
+    sparkCtx.fillStyle = sparkCtx.strokeStyle;
+    sparkCtx.beginPath();
+    sparkCtx.arc(x(last.t), y(last.avg), 3, 0, Math.PI * 2);
+    sparkCtx.fill();
+  }
+
+  function render() {
+    var avg = currentAverage();
+    if (avg != null) {
+      elPrice.textContent = fmtUsd(avg);
+      if (lastShownPrice != null && avg !== lastShownPrice) {
+        elPrice.classList.remove("flash-up", "flash-down");
+        elPrice.classList.add(avg > lastShownPrice ? "flash-up" : "flash-down");
+        clearTimeout(render._flashTimer);
+        render._flashTimer = setTimeout(function () { elPrice.classList.remove("flash-up", "flash-down"); }, 900);
+      }
+      lastShownPrice = avg;
+
+      if (spark.length) {
+        var delta = avg - spark[0].avg;
+        var pct = spark[0].avg ? (delta / spark[0].avg) * 100 : 0;
+        var cls = delta >= 0 ? "up" : "down";
+        var arrow = delta >= 0 ? "▲" : "▼";
+        elPriceSub.innerHTML = 'last 3 min &nbsp; <span class="delta ' + cls + '">' + arrow + " " +
+          (delta >= 0 ? "+" : "") + delta.toFixed(2) + " (" + (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%)</span>";
+      } else {
+        elPriceSub.textContent = "blend of Coinbase + Bitstamp";
+      }
+    } else {
+      elPriceSub.textContent = "waiting for a feed…";
+    }
+
+    elPriceCoinbase.textContent = fmtUsd(ex.coinbase.price);
+    elPriceBitstamp.textContent = fmtUsd(ex.bitstamp.price);
+    elAgeCoinbase.textContent = ex.coinbase.connected ? fmtAge(ex.coinbase.ts) : "reconnecting…";
+    elAgeBitstamp.textContent = ex.bitstamp.connected ? fmtAge(ex.bitstamp.ts) : "reconnecting…";
+    elDotCoinbase.className = dotClass(ex.coinbase.connected, ex.coinbase.ts);
+    elDotBitstamp.className = dotClass(ex.bitstamp.connected, ex.bitstamp.ts);
+
+    elBid.textContent = fmtUsd(ex.coinbase.bid);
+    elAsk.textContent = fmtUsd(ex.coinbase.ask);
+    elHigh24.textContent = fmtUsd(ex.coinbase.high24);
+    elLow24.textContent = fmtUsd(ex.coinbase.low24);
+
+    drawSpark();
+  }
+
+  setInterval(render, 500);
+  connectCoinbase();
+  connectBitstamp();
+  render();
+})();
+</script>
+</body>
+</html>
