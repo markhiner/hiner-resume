@@ -282,3 +282,9 @@ button.hw.live { border-color: var(--green); color: var(--green); }
 .p-row .desc { grid-column: 1; grid-row: 2; }
 .p-row .chip { grid-column: 2; grid-row: 1 / span 2; min-width: 86px; }
 #urgent { -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
+
+/* YouTube TV via Chrome helper: render at 1280x720, scale into the tile */
+#monitor { --ys: calc(304 / 1280); }
+#pgmvid iframe.ytv { width: 1280px; height: 720px; transform: scale(var(--ys)); transform-origin: 0 0; inset: auto; left: 0; top: 0; }
+#monitor.zoom { position: absolute; right: 8px; top: 42px; width: 960px; height: 540px; z-index: 50; --ys: 0.75; outline-width: 3px; box-shadow: 0 0 0 9999px #000a; cursor: default; }
+#monitor.zoom .burn { display: none; }

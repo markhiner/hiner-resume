@@ -254,15 +254,35 @@
     });
     srcTimer = setTimeout(() => { if (!playing) trySource(i + 1); }, 15000);
   }
+  // With the Chrome helper installed, load the real YouTube TV player (signed-in session),
+  // rendered at 1280x720 and scaled into the tile. Otherwise fall back to YouTube embeds, then the slate.
+  const helper = document.documentElement.getAttribute("data-nn-helper") === "1";
+  let ytvMode = false;
+  function startYTV() {
+    ytvMode = true; playing = true; srcIdx = 0;
+    $("pgmvid").innerHTML = `<iframe id="ytv" class="ytv" src="${C.liveUrl}"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation allow-popups-to-escape-sandbox"></iframe>`;
+    $("ytv").addEventListener("load", () => { $("slate").classList.remove("on"); setSrc("YOUTUBE TV"); });
+    setSrc("ACQ YOUTUBE TV");
+    $("btn-audio").innerHTML = "ENLARGE <kbd>Z</kbd>";
+  }
   $("slate").classList.add("on");
-  window.onYouTubeIframeAPIReady = () => trySource(0);
-  setTimeout(() => { if (srcIdx < 0) slate(); }, 10000);   // API never loaded (offline / file://)
+  if (helper) {
+    startYTV();
+  } else {
+    document.querySelector(".slate-sub").textContent = "YOUTUBE TV NEEDS CHROME HELPER • [L] OPENS LIVE";
+    window.onYouTubeIframeAPIReady = () => trySource(1);   // skip the YTTV embed; it never plays embedded
+    setTimeout(() => { if (srcIdx < 0) slate(); }, 10000);
+  }
+  function toggleZoom() { $("monitor").classList.toggle("zoom"); }
 
   function openLive() {
     window.open(C.liveUrl, "nnlive", "popup=yes,width=1280,height=760");
     const b = $("btn-live"); b.classList.add("live"); setTimeout(() => b.classList.remove("live"), 2500);
   }
   function toggleAudio() {
+    if (ytvMode) return toggleZoom();
     if (!player || !playing || !player.isMuted) return;
     muted = !muted;
     muted ? player.mute() : (player.unMute(), player.setVolume(100));
@@ -285,6 +305,7 @@
     if (k === " ") { e.preventDefault(); alertNow(); }
     else if (k === "l") openLive();
     else if (k === "m") toggleAudio();
+    else if (k === "z") toggleZoom();
     else if (k === "s") { toneOn = !toneOn; $("tone-ind").textContent = `TONE ${toneOn ? "ON" : "OFF"} [S]`; if (toneOn) tone(); }
     else if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
   });

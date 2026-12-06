@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "requestDomains": ["tv.youtube.com"],
+      "initiatorDomains": ["localhost", "127.0.0.1"],
+      "resourceTypes": ["sub_frame"]
+    }
+  }
+]

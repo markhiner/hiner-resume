@@ -21,15 +21,20 @@ python3 ep_dashboard.py --full
 - PGM confidence monitor + incoming-feed router (bitrate, latency, signal, tally) + program loudness
 - Unconfirmed reports being efforted, national weather with radar sweep, breaking ticker
 
-## PGM monitor / YouTube TV
+## PGM monitor / YouTube TV (one-time setup)
 
-The monitor tries, in order: the YouTube TV NewsNation stream (`web/data.js` → `CONFIG.pgmSources`),
-NewsNation's free YouTube channel live stream, then a program slate. YouTube TV playback inside an embed
-depends on your browser being signed in to YouTube TV and allowing YouTube's cookies; if it won't play,
-press `L` (or click the monitor) to open the stream in its own window.
+YouTube TV refuses to load inside other pages, so the dashboard ships a tiny Chrome extension
+(`chrome-helper/`) that lifts that refusal **only for `tv.youtube.com` frames opened by a localhost page**.
 
-The launcher opens Chrome/Edge in app mode with your normal profile so your sign-in carries over.
-Opening `web/index.html` directly as a file won't play video; use the launcher.
+1. In Chrome, sign in to YouTube TV in a normal tab and confirm NewsNation plays.
+2. Go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**,
+   and pick the `chrome-helper` folder.
+3. Run `python3 ep_dashboard.py --full`. The PGM monitor loads YouTube TV (header reads `SRC: YOUTUBE TV`).
+4. Press `Z` to enlarge the monitor so you can click play / unmute / pick NewsNation, then `Z` again to shrink it.
+
+Without the helper the monitor tries NewsNation's free YouTube live stream, then shows a slate;
+`L` opens YouTube TV in its own window. Reliable no-extension alternative: open YouTube TV, start
+picture-in-picture, and drag the floating player onto the monitor tile.
 
 `ep_dashboard_tk.py` is the earlier Tkinter version (no video).
 

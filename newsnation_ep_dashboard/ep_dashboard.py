@@ -9,7 +9,8 @@ Serves ./web on localhost and opens it in your browser. Runs until Ctrl+C.
     python3 ep_dashboard.py --no-open  # just serve; open the printed URL yourself
     python3 ep_dashboard.py --port 9000
 
-Dashboard keys: F fullscreen, L open YouTube TV live, M PGM audio, S alert tone, space fire alert.
+Dashboard keys: F fullscreen, Z enlarge PGM monitor, L open YouTube TV live, M PGM audio,
+S alert tone, space fire alert. YouTube TV in the monitor needs chrome-helper/ (see README).
 Standard library only.
 """
 
