@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NEWSNATION // EP CONTROL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+
+  <!-- ================= HEADER ================= -->
+  <header id="hdr">
+    <div class="brand">
+      <div class="wm">NEWSNATION</div>
+      <div class="sub">EXECUTIVE PRODUCER CONTROL</div>
+    </div>
+    <div class="hdr-mid">
+      <div class="t1">PRIMETIME EP DASHBOARD <span class="sep">//</span> NEWSROOM OPS</div>
+      <div class="t2 mono">RUNDOWN LOCK 18:40 ET &nbsp;•&nbsp; CONTROL ROOM A &nbsp;•&nbsp; NYC / DC / CHI</div>
+      <div id="talent"><span class="lbl">TALENT</span></div>
+    </div>
+    <div class="onair-wrap">
+      <div id="onair">ON AIR</div>
+      <div id="rec" class="mono">REC <b>●</b> ISO 1-8</div>
+    </div>
+    <canvas id="vu" width="170" height="80"></canvas>
+    <div class="clock">
+      <div id="date" class="mono"></div>
+      <div id="time" class="mono"></div>
+      <div class="lbl mono">NEW YORK &nbsp;ET&nbsp; 24H</div>
+    </div>
+    <div id="cd">
+      <div id="cdlbl" class="mono"></div>
+      <div id="cdval" class="mono"></div>
+      <div class="cdbar"><i id="cdprog"></i></div>
+    </div>
+  </header>
+
+  <!-- ================= PANELS ================= -->
+  <section class="panel" id="p-pitches" style="--accent: var(--nn-blue)">
+    <div class="ph"><span class="pt">SHOW PITCHES <span class="sep">//</span> RUNDOWN BOARD</span><span class="pr mono" id="pitch-count"></span><i class="led"></i></div>
+    <div class="pb" id="pitches"></div>
+  </section>
+
+  <section class="panel" id="p-guests" style="--accent: #1e7bff">
+    <div class="ph"><span class="pt">GUEST AVAILABILITY <span class="sep">//</span> BOOKINGS</span><span class="pr mono" id="guest-count"></span><i class="led"></i></div>
+    <div class="pb">
+      <div class="colhdr mono g-row"><span>BOOKING</span><span>TOPIC</span><span>LOCATION</span><span>HIT</span><span></span></div>
+      <div id="guests"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-pgm" style="--accent: var(--red)">
+    <div class="ph"><span class="pt">PROGRAM <span class="sep">//</span> INCOMING FEEDS</span><span class="pr mono" id="pgm-src">SRC: ACQUIRING</span><i class="led"></i></div>
+    <div class="pb pgm-body">
+        <div id="monitor">
+          <div id="pgmvid"></div>
+          <div id="slate">
+            <div class="streaks"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="slate-mid">
+              <div class="slate-wm">NEWSNATION</div>
+              <div class="slate-sub mono">PROGRAM RETURN • CLICK OR [L] FOR LIVE</div>
+            </div>
+            <div class="l3">
+              <div class="l3-tag" id="l3tag">BREAKING NEWS</div>
+              <div class="l3-main" id="l3main">U.S. F-16 DOWN NEAR STRAIT OF HORMUZ; PILOT RESCUED</div>
+              <div class="l3-bar"></div>
+            </div>
+          </div>
+          <!-- multiviewer burn-ins -->
+          <div class="burn tally">PGM</div>
+          <div class="burn tc mono" id="tc"></div>
+          <div class="burn umd mono" id="umd">NEWSNATION &nbsp;|&nbsp; 1080i59.94</div>
+          <div class="burn meters"><i id="mL"></i><i id="mR"></i></div>
+        </div>
+      <div class="router">
+        <div class="colhdr mono r-row"><span>RX</span><span>SOURCE</span><span class="num">LAT</span><span class="num">Mbps</span><span>SIG</span><span class="num">STATE</span></div>
+        <div id="router"></div>
+      </div>
+        <div class="pgm-ctl">
+          <button id="btn-live" class="hw">▶ YOUTUBE TV <kbd>L</kbd></button>
+          <button id="btn-audio" class="hw">AUDIO MUTED <kbd>M</kbd></button>
+          <div class="loud">
+            <span class="mono lbl">PGM LOUDNESS</span>
+            <div class="lbar"><i id="lfill"></i><b class="ltarget"></b></div>
+            <span class="mono" id="lval"></span>
+          </div>
+        </div>
+
+    </div>
+  </section>
+
+  <section class="panel" id="p-assign" style="--accent: var(--nn-blue)">
+    <div class="ph"><span class="pt">ASSIGNMENT BOARD <span class="sep">//</span> CORRESPONDENTS</span><span class="pr mono">DESK: NYC</span><i class="led"></i></div>
+    <div class="pb" id="assign"></div>
+  </section>
+
+  <section class="panel" id="p-urgent" style="--accent: var(--red)">
+    <div class="ph"><span class="pt">⚠ URGENT <span class="sep">//</span> ASSIGNMENT DESK</span><span class="pr mono" id="tone-ind">TONE OFF [S]</span><i class="led"></i></div>
+    <div class="pb" id="urgent"></div>
+    <div id="ack" class="mono">● NEW ITEM // ACK REQUIRED</div>
+  </section>
+
+  <section class="panel" id="p-unconf" style="--accent: var(--amber)">
+    <div class="ph"><span class="pt">UNCONFIRMED <span class="sep">//</span> BEING EFFORTED</span><span class="pr mono">DO NOT AIR</span><i class="led"></i></div>
+    <div class="pb" id="unconf"></div>
+  </section>
+
+  <section class="panel" id="p-wx" style="--accent: #00a3c4">
+    <div class="ph"><span class="pt">NATIONAL WEATHER <span class="sep">//</span> HEADLINES</span><span class="pr mono">WPC / NWS</span><i class="led"></i></div>
+    <div class="pb">
+      <div class="wx-body"><div id="wx"></div><canvas id="radar" width="300" height="300"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ================= TICKER ================= -->
+  <footer id="ticker">
+    <div class="brk">BREAKING</div>
+    <div class="crawl"><div id="crawl"></div></div>
+  </footer>
+
+  <div id="scan"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="https://www.youtube.com/iframe_api" async></script>
+</body>
+</html>
