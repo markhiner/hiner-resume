@@ -68,6 +68,9 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 def main():
+    if not os.path.isfile(os.path.join(WEB, "index.html")):
+        sys.exit("Can't find %s\nKeep ep_dashboard.py next to its 'web' folder "
+                 "(index.html, app.js, data.js, style.css)." % os.path.join(WEB, "index.html"))
     port = int(arg_value("--port", 8765))
     handler = functools.partial(QuietHandler, directory=WEB)
     try:
