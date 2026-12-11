@@ -15264,7 +15264,8 @@ canvas#chart2m { width: 100%; height: 64px; display: block; }
 .rundown-btn { right: 64px; }
 .transcribe-btn { right: 96px; }
 .settings-btn { right: 128px; }
-.stealth-btn { right: 160px; font-size: 14px; }
+.backup-ticker-btn { right: 160px; }
+.stealth-btn { right: 192px; font-size: 14px; }
 
 
 /* ── passcode ──
@@ -15412,6 +15413,7 @@ canvas#chart2m { width: 100%; height: 64px; display: block; }
     <a class="jump-flights rundown-btn" href="/rundown" aria-label="Open rundown builder" title="Rundown">&#128203;</a>
     <a class="jump-flights transcribe-btn" href="/transcribe" aria-label="Open video transcription" title="Transcribe">&#127908;</a>
     <a class="jump-flights settings-btn" href="/settings" aria-label="Open settings" title="Settings">&#9881;&#65039;</a>
+    <a class="jump-flights backup-ticker-btn" href="https://claude-bitcoin-price-ticker.hiner-resume.pages.dev/btc-backup-ticker" target="_blank" rel="noopener" aria-label="Open backup price ticker" title="Backup ticker (works even if this server is down)">&#x1F6DF;</a>
     <button class="jump-flights stealth-btn" id="stealthBtn" aria-label="Stealth mode">&#9680;</button>
   </div>
 
