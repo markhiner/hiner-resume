@@ -14459,7 +14459,7 @@ body {
   </div>
   <div class="lp-grid">
     ${LILPORTS.map((p) => `
-    <a class="lp-tile" href="${p.href}" style="background-image:url('/${p.img}')">
+    <a class="lp-tile" href="${p.href}" style="background-image:url('/${p.img}?v=${logoVersion(p.img)}')">
       <div class="lp-tile-label">
         <div class="lp-tile-name">${p.name}</div>
         <div class="lp-tile-city">${p.city}</div>
