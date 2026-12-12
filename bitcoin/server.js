@@ -14436,7 +14436,6 @@ body {
 .lp-head { display: flex; align-items: center; gap: 10px; padding: 2px 2px 20px; }
 .lp-back { color: var(--text2); text-decoration: none; font-size: 20px; line-height: 1; padding: 4px; }
 .lp-title { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
-.lp-sub { font-size: 12.5px; color: var(--text2); padding: 0 2px 20px; line-height: 1.5; }
 .lp-grid { display: flex; flex-direction: column; gap: 14px; }
 .lp-tile {
   position: relative; display: block; border-radius: 16px; overflow: hidden;
@@ -14458,7 +14457,6 @@ body {
     <a class="lp-back" href="/" aria-label="Back">&larr;</a>
     <div class="lp-title">LILPORTS</div>
   </div>
-  <div class="lp-sub">Tiny, live paintings of real airports. Tap one.</div>
   <div class="lp-grid">
     ${LILPORTS.map((p) => `
     <a class="lp-tile" href="${p.href}" style="background-image:url('/${p.img}')">
