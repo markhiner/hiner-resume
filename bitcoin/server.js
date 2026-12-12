@@ -14443,12 +14443,6 @@ body {
   background: var(--panel) center / cover no-repeat;
 }
 .lp-tile:active { filter: brightness(0.85); }
-.lp-tile-label {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px;
-  background: linear-gradient(0deg, rgba(0,0,0,0.85), rgba(0,0,0,0));
-}
-.lp-tile-name { font-size: 17px; font-weight: 800; color: var(--text1); }
-.lp-tile-city { font-size: 12px; color: var(--text2); margin-top: 1px; }
 </style>
 </head>
 <body>
@@ -14459,12 +14453,7 @@ body {
   </div>
   <div class="lp-grid">
     ${LILPORTS.map((p) => `
-    <a class="lp-tile" href="${p.href}" style="background-image:url('/${p.img}?v=${logoVersion(p.img)}')">
-      <div class="lp-tile-label">
-        <div class="lp-tile-name">${p.name}</div>
-        <div class="lp-tile-city">${p.city}</div>
-      </div>
-    </a>`).join("")}
+    <a class="lp-tile" href="${p.href}" style="background-image:url('/${p.img}?v=${logoVersion(p.img)}')"></a>`).join("")}
   </div>
 </div>
 </body>
