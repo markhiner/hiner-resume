@@ -5228,6 +5228,7 @@ const ACTIVITY_LOG_SKIP = new Set([
   "/amtraklogowide.png", "/njtlogowide.png", "/lirrlogowide.png",
   "/amtrakherotrain.png", "/amtrakherotrain2.png", "/amtrakskyline.jpg", "/amtrakskylinedusk.jpg", "/amtrakskylinenight.jpg",
   "/lirrherotrain.png", "/njtherotrain.png",
+  "/lilports-lga.jpg", "/lilports-jfk.jpg", "/lilports-gso.jpg",
   // The settings page polls both of these every few seconds while it's
   // open — real traffic, but not a "module interaction" worth a line in
   // the very log it's there to display.
@@ -5729,6 +5730,11 @@ const server = http.createServer((req, res) => {
     res.end(settingsPage);
     return;
   }
+  if (url.pathname === "/lilports") {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.end(lilportsPage);
+    return;
+  }
   if (url.pathname === "/api/settings" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(SETTINGS));
@@ -5781,6 +5787,7 @@ const server = http.createServer((req, res) => {
     "/amtraklogowide.png", "/njtlogowide.png", "/lirrlogowide.png",
     "/amtrakherotrain.png", "/amtrakherotrain2.png", "/amtrakskyline.jpg", "/amtrakskylinedusk.jpg", "/amtrakskylinenight.jpg",
     "/lirrherotrain.png", "/njtherotrain.png",
+    "/lilports-lga.jpg", "/lilports-jfk.jpg", "/lilports-gso.jpg",
   ].includes(url.pathname)) {
     const logoPath = path.join(__dirname, url.pathname.slice(1));
     const logoType = url.pathname.endsWith(".jpg") ? "image/jpeg" : "image/png";
@@ -14398,6 +14405,73 @@ body {
 </body>
 </html>`;
 
+// One tile per little-airport app, each its own separate Node process/
+// Cloudflare hostname — this page is just a picker, no live data of its
+// own, so it's a static page with no client-side JS at all.
+const LILPORTS = [
+  { code: "lga", name: "LaGuardia", city: "New York", img: "lilports-lga.jpg", href: "https://lga.hiner.nyc/" },
+  { code: "jfk", name: "JFK", city: "New York", img: "lilports-jfk.jpg", href: "https://jfk.hiner.nyc/" },
+  { code: "gso", name: "Piedmont Triad", city: "Greensboro", img: "lilports-gso.jpg", href: "https://gso.hiner.nyc/" },
+];
+const lilportsPage = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<title>LILPORTS</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg: #000000; --panel: #0b0b0d; --border: #232329; --text1: #ffffff; --text2: #9a9aa2; }
+html, body { background: var(--bg); color: var(--text1); height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  min-height: 100%;
+}
+#app { max-width: 640px; margin: 0 auto; padding: 14px 14px 40px; }
+.lp-head { display: flex; align-items: center; gap: 10px; padding: 2px 2px 20px; }
+.lp-back { color: var(--text2); text-decoration: none; font-size: 20px; line-height: 1; padding: 4px; }
+.lp-title { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
+.lp-sub { font-size: 12.5px; color: var(--text2); padding: 0 2px 20px; line-height: 1.5; }
+.lp-grid { display: flex; flex-direction: column; gap: 14px; }
+.lp-tile {
+  position: relative; display: block; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border); aspect-ratio: 16 / 9; text-decoration: none;
+  background: var(--panel) center / cover no-repeat;
+}
+.lp-tile:active { filter: brightness(0.85); }
+.lp-tile-label {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px;
+  background: linear-gradient(0deg, rgba(0,0,0,0.85), rgba(0,0,0,0));
+}
+.lp-tile-name { font-size: 17px; font-weight: 800; color: var(--text1); }
+.lp-tile-city { font-size: 12px; color: var(--text2); margin-top: 1px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="lp-head">
+    <a class="lp-back" href="/" aria-label="Back">&larr;</a>
+    <div class="lp-title">LILPORTS</div>
+  </div>
+  <div class="lp-sub">Tiny, live paintings of real airports. Tap one.</div>
+  <div class="lp-grid">
+    ${LILPORTS.map((p) => `
+    <a class="lp-tile" href="${p.href}" style="background-image:url('/${p.img}')">
+      <div class="lp-tile-label">
+        <div class="lp-tile-name">${p.name}</div>
+        <div class="lp-tile-city">${p.city}</div>
+      </div>
+    </a>`).join("")}
+  </div>
+</div>
+</body>
+</html>`;
+
 const transcribePage = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15415,7 +15489,7 @@ canvas#chart2m { width: 100%; height: 64px; display: block; }
     <a class="jump-flights transcribe-btn" href="/transcribe" aria-label="Open video transcription" title="Transcribe">&#127908;</a>
     <a class="jump-flights settings-btn" href="/settings" aria-label="Open settings" title="Settings">&#9881;&#65039;</a>
     <a class="jump-flights backup-ticker-btn" href="https://claude-bitcoin-price-ticker.hiner-resume.pages.dev/btc-backup-ticker" target="_blank" rel="noopener" aria-label="Open backup price ticker" title="Backup ticker (works even if this server is down)">&#x1F6DF;</a>
-    <a class="jump-flights lga-btn" href="https://lga.hiner.nyc/" target="_blank" rel="noopener" aria-label="Open LIL LGA" title="LIL LGA">&#x1F6E9;&#65039;</a>
+    <a class="jump-flights lga-btn" href="/lilports" aria-label="Open LILPORTS" title="LILPORTS">&#x1F6E9;&#65039;</a>
     <button class="jump-flights stealth-btn" id="stealthBtn" aria-label="Stealth mode">&#9680;</button>
   </div>
 
