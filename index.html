@@ -526,63 +526,86 @@ a:hover{text-decoration:underline}
 
 </body>
 <script>
+// Visitor analytics. Posts to the hiner-visitors Cloudflare Worker; the dashboard is at /dashboard.
 (() => {
-  const API = "https://hiner-logger.mark-997.workers.dev/log";
-  const VISITOR_ID_KEY = "hiner_vid";
+  if (location.hostname !== "hiner.nyc") return;
+  let store = {};
+  try { store = localStorage; } catch {}
+  if (store.hv_off === "1") return; // set from the dashboard, so Mark's own visits don't count
 
-  function vid() {
-    let v = localStorage.getItem(VISITOR_ID_KEY);
-    if (!v) {
-      v = crypto.randomUUID();
-      localStorage.setItem(VISITOR_ID_KEY, v);
-    }
-    return v;
+  const id = crypto.randomUUID();
+  const send = data => fetch("/hit", { method: "POST", body: JSON.stringify({ id, ...data }), keepalive: true }).catch(() => {});
+
+  // A random ID recognizes return visits. Browsers that send Global Privacy Control don't get one.
+  let vid = null;
+  if (!navigator.globalPrivacyControl) {
+    try { vid = store.hiner_vid || (store.hiner_vid = crypto.randomUUID()); } catch {}
   }
 
-  const visitor_id = vid();
-  const path = window.location.pathname;
-  const ts = Date.now();
+  const params = new URLSearchParams(location.search);
+  const tag = params.get("for");
+  const ready = send({
+    t: "v", vid, tag,
+    path: location.pathname,
+    ref: document.referrer,
+    utm: ["utm_source", "utm_medium", "utm_campaign"].map(k => params.get(k)).filter(Boolean).join(" / "),
+    lang: navigator.language,
+    width: screen.width,
+    auto: navigator.webdriver === true
+  });
+  const log = (kind, label) => ready.then(() => send({ t: "e", kind, label }));
 
-  // --- 1. Page Visit ---
-  fetch(`${API}/visit?ts=${ts}&path=${encodeURIComponent(path)}&vid=${visitor_id}&ref=${encodeURIComponent(document.referrer || "")}`)
-    .catch(() => {});
-
-  // --- 2. Scroll Depth ---
-  let maxScroll = 0;
-  function trackScroll() {
-    const pct = Math.round(
-      (window.scrollY + window.innerHeight) / document.documentElement.scrollHeight * 100
-    );
-
-    if (pct > maxScroll) {
-      maxScroll = pct;
-      fetch(`${API}/scroll?ts=${Date.now()}&path=${encodeURIComponent(path)}&percent=${maxScroll}&vid=${visitor_id}`)
-        .catch(() => {});
-    }
+  // Drop the tag from the address bar so a forwarded link isn't credited to the first recipient.
+  if (tag) {
+    params.delete("for");
+    const query = params.toString();
+    history.replaceState(null, "", location.pathname + (query ? "?" + query : "") + location.hash);
   }
-  window.addEventListener("scroll", () => {
-    requestAnimationFrame(trackScroll);
-  });
 
-  // --- 3. Heartbeats (every 10 sec of active viewing) ---
-  setInterval(() => {
-    fetch(`${API}/heartbeat?ts=${Date.now()}&path=${encodeURIComponent(path)}&vid=${visitor_id}`)
-      .catch(() => {});
-  }, 10000);
-
-  // --- 4. Exit Tracking ---
-  window.addEventListener("beforeunload", () => {
-    navigator.sendBeacon(
-      `${API}/exit?ts=${Date.now()}&path=${encodeURIComponent(path)}&vid=${visitor_id}`
-    );
-  });
-
-  // --- 5. Custom Event Logger ---
-  window.hinerLogEvent = function (event_type, metadata = {}) {
-    const body = JSON.stringify(metadata);
-    fetch(`${API}/event?ts=${Date.now()}&vid=${visitor_id}&event=${encodeURIComponent(event_type)}&meta=${encodeURIComponent(body)}`)
-      .catch(() => {});
+  // Seconds actually spent reading (tab visible, active in the last 30s) and how far down the page.
+  let secs = 0, depth = 0, active = Date.now(), sent = "";
+  const measure = () => {
+    active = Date.now();
+    depth = Math.max(depth, Math.min(100, Math.round((scrollY + innerHeight) / document.documentElement.scrollHeight * 100)));
   };
+  ["scroll", "pointermove", "keydown", "touchstart"].forEach(e => addEventListener(e, measure, { passive: true }));
+  addEventListener("load", measure);
+  const report = () => {
+    const now = secs + "/" + depth;
+    if (now !== sent) { sent = now; ready.then(() => send({ t: "p", secs, scroll: depth })); }
+  };
+  setInterval(() => {
+    if (document.visibilityState !== "visible" || Date.now() - active > 30000) return;
+    if (++secs === 5 || secs % 30 === 0) report();
+  }, 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") report(); });
+  addEventListener("pagehide", report);
+
+  // Resume, email, phone and LinkedIn clicks, and copied contact details.
+  const onClick = e => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || e.button > 1) return;
+    const kind = /^mailto:/.test(a.href) ? "email" : /^tel:/.test(a.href) ? "phone"
+      : /\.pdf/.test(a.href) ? "resume" : /linkedin\.com/.test(a.href) ? "linkedin" : "link";
+    log(kind, a.closest(".hero") ? "top" : a.closest("footer") ? "footer" : "body");
+  };
+  addEventListener("click", onClick, true);
+  addEventListener("auxclick", onClick, true);
+  addEventListener("copy", () => {
+    if (/@hiner|804\D*248/i.test(String(getSelection()))) log("copy");
+  });
+
+  // A section counts as read once its heading and text have been on screen for 3 seconds.
+  const timers = new Map();
+  const io = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => {
+    clearTimeout(timers.get(target));
+    if (isIntersecting) timers.set(target, setTimeout(() => {
+      if (document.visibilityState !== "visible") return;
+      io.unobserve(target);
+      log("section", target.querySelector("h2").textContent.split("|")[0].trim());
+    }, 3000));
+  }), { threshold: 0.3 });
+  document.querySelectorAll(".text-box").forEach(box => { if (box.querySelector("h2")) io.observe(box); });
 })();
 </script>
 
