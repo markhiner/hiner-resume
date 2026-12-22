@@ -231,6 +231,11 @@ a:hover{text-decoration:underline}
 /* Space between jobs in the same card */
 .text-box ul + h3,.text-box ul + h3.small-role{margin-top:2.25rem}
 
+/* Desktop: bullets sit close under their job heading */
+@media (min-width:901px) and (hover:hover){
+  .text-box h3{margin-bottom:.35rem}
+}
+
 /* Titles, show names and network lines never break mid-phrase */
 .text-box h2,.text-box em,.text-box .line{white-space:nowrap}
 
