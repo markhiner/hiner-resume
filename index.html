@@ -283,6 +283,25 @@ a:hover{text-decoration:underline}
   .logo-col img.logo-transparent{width:110px}
   .thumb-row img{width:48%}
 }
+/* PHONES AND TABLETS
+   iOS ignores background-attachment:fixed, so each photo sits on a fixed layer clipped to its section. */
+@media (max-width:900px), (hover:none) and (pointer:coarse){
+  .profile{display:none}
+  .section{background:none;clip-path:inset(0)}
+  .section + .section{margin-top:0}
+  .section::before{
+    content:"";
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100vh;
+    height:100lvh;
+    z-index:-1;
+    background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),url("images/news-deck.webp") 35% center/cover no-repeat;
+  }
+  .previously::before{background:url("images/retro-today-ctrl.webp") 35% center/cover no-repeat}
+}
 </style>
 </head>
 <body>
