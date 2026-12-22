@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Mark Hiner | News Executive Producer</title>
+<title>Mark Hiner | Network News Producer</title>
 
 <!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -185,6 +185,22 @@ a:hover{text-decoration:underline}
 .text-box ul{list-style:none;margin:0;padding:0;line-height:1.65}
 .text-box li{margin:.35rem 0}
 .text-box li::before{content:"• ";color:#FFD500}
+.text-box h3 .dates{
+  font-family:'Jost',sans-serif;
+  font-weight:400;
+  font-size:.62em;
+  color:#FFD500;
+  letter-spacing:.06em;
+  margin-left:.6rem;
+  white-space:nowrap;
+}
+.text-box h3.small-role .dates{font-size:.9em}
+.logo-col img.logo-transparent{
+  width:130px;
+  border-radius:0;
+  box-shadow:none;
+}
+.text-col.solo{width:740px;max-width:100%}
 .text-box h3.small-role {
   font-size:0.95rem;
   font-weight:500;
@@ -203,6 +219,8 @@ a:hover{text-decoration:underline}
   border-radius:10px;
   box-shadow:0 22px 55px rgba(0,0,0,.9);
 }
+
+.thumb-row img.thumb-solo{width:94%}
 
 /* PREVIOUSLY SECTION BG */
 .previously {
@@ -243,6 +261,7 @@ a:hover{text-decoration:underline}
   .section{flex-direction:column;align-items:center;padding:3.5rem 1.25rem}
   .logo-col{flex-direction:row;justify-content:center}
   .logo-col img{width:95px}
+  .logo-col img.logo-transparent{width:110px}
   .thumb-row img{width:48%}
 }
 </style>
@@ -321,6 +340,27 @@ a:hover{text-decoration:underline}
 <!-- BLACK BAR -->
 <div class="profile"></div>
 
+<!-- NEWSNATION (CURRENT) -->
+<section class="section">
+  <div class="logo-col">
+    <img src="images/newsnation-logo.png" alt="NewsNation logo" class="logo-transparent">
+    <img src="images/ev-reports-logo.png" alt="Elizabeth Vargas Reports logo">
+  </div>
+  <div class="text-col solo">
+    <div class="text-box">
+      <h2>NEWSNATION | NEW YORK CITY</h2>
+      <h3>Senior Producer, <em>Elizabeth Vargas Reports</em><span class="dates">2026–Present</span></h3>
+      <ul>
+        <li>Set daily editorial priorities, oversee scripts, and craft anchor questions for live interviews with newsmakers</li>
+        <li>Steer live coverage as news breaks, making split-second decisions on what to report and when</li>
+      </ul>
+    </div>
+    <div class="thumb-row">
+      <img src="images/ev-reports-set.jpg" alt="Elizabeth Vargas Reports set interview" class="thumb-solo">
+    </div>
+  </div>
+</section>
+
 <!-- EXECUTIVE PRODUCER -->
 <section class="section">
   <div class="logo-col">
@@ -330,7 +370,7 @@ a:hover{text-decoration:underline}
   <div class="text-col">
     <div class="text-box">
       <h2>FOX NEWS CHANNEL | NEW YORK CITY</h2>
-      <h3>Executive Producer, Breaking News &amp; Network Events</h3>
+      <h3>Executive Producer, Breaking News &amp; Network Events<span class="dates">2019–2025</span></h3>
       <ul>
         <li>Led control rooms during extended breaking news coverage, guiding talent and crew through last-second changes cleanly without a planned rundown</li>
         <li>Oversaw FOX Broadcast Network news events including inaugurations, SOTUs, congressional hearings, and high-profile funerals</li>
@@ -356,17 +396,17 @@ a:hover{text-decoration:underline}
     <div class="text-box">
       <h2>PREVIOUSLY AT FOX</h2>
 
-      <h3>Senior Producer, <em>Shepard Smith Reporting</em></h3>
+      <h3>Senior Producer, <em>Shepard Smith Reporting</em><span class="dates">2016–2019</span></h3>
       <ul>
         <li>Shaped the show’s editorial voice and pacing while leading daily production and control-room execution, including serving as lead producer for FOX Broadcast Network’s 2016 election night coverage</li>
       </ul>
 
-      <h3>Line Producer, <em>Shepard Smith Reporting</em></h3>
+      <h3>Line Producer, <em>Shepard Smith Reporting</em><span class="dates">2013–2016</span></h3>
       <ul>
         <li>Ran the hour from the booth—built the show, timed it tight, and executed live pivots cleanly when the rundown blew up</li>
       </ul>
 
-      <h3>Writer, <em>FOX Report with Shepard Smith</em></h3>
+      <h3>Writer, <em>FOX Report with Shepard Smith</em><span class="dates">2011–2013</span></h3>
       <ul>
         <li>Wrote daily A1 lead and teases to meet the anchor’s exacting grammar, style, and journalistic standards</li>
       </ul>
@@ -393,12 +433,13 @@ a:hover{text-decoration:underline}
     <div class="text-box">
       <h2>EARLY CAREER</h2>
 
-      <h3 class="small-role">10PM Nightteam Producer | WSVN – 7News | Miami</h3>
+      <h3 class="small-role">10PM Nightteam Producer | WSVN – 7News | Miami<span class="dates">2009–2011</span></h3>
       <ul>
         <li>Ran WSVN’s high-adrenaline 10PM Nightteam—an aggressive, ratings-dominant hour engineered to beat both the 11PM locals and the major-network primetime slate</li>
+        <li>Joined in 2007 as weekend producer and moved up through the 4PM and 5PM newscasts to the 10PM</li>
       </ul>
 
-      <h3 class="small-role">6PM News Producer | WCSC – Live 5 News | Charleston, SC</h3>
+      <h3 class="small-role">6PM News Producer | WCSC – Live 5 News | Charleston, SC<span class="dates">2005–2007</span></h3>
       <ul>
         <li>Produced the market’s top-rated 6PM newscast solo—building, writing, and editing the show end-to-end while managing live rundown pivots from the control room</li>
       </ul>
