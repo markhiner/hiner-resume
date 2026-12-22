@@ -228,6 +228,9 @@ a:hover{text-decoration:underline}
   margin:.2rem 0 .4rem;
 }
 
+/* Space between jobs in the same card */
+.text-box ul + h3,.text-box ul + h3.small-role{margin-top:2.25rem}
+
 /* Titles, show names and network lines never break mid-phrase */
 .text-box h2,.text-box em,.text-box .line{white-space:nowrap}
 
@@ -293,7 +296,6 @@ a:hover{text-decoration:underline}
   .text-box h2{font-size:min(1.15rem,calc(var(--fit) / 21.9));letter-spacing:.05em}
   .text-box h3{font-size:min(1.6rem,calc(var(--fit) / 15.6));line-height:1.25;margin-bottom:.8rem}
   .text-box h3.small-role{font-size:min(.95rem,calc(var(--fit) / 18));line-height:1.4}
-  .text-box ul + h3,.text-box ul + h3.small-role{margin-top:1.6rem}
   .text-box h3 .line,.text-box h3 em{display:block}
   .text-box h3 .sep{display:none}
   .text-box h3 .dates{font-size:.8em}
