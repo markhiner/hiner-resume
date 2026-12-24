@@ -6745,15 +6745,18 @@ body {
     rowbg = "#" + stdHex;
     var rowfg = (isYellowish(stdHex) || DARK_TEXT_COLORS[stdHex]) ? "#121212" : "#ffffff";
     // Northeast Regional borrows its two direction colors from other
-    // operators' own real line colors, so the two directions read apart
-    // from each other at a glance: northbound gets NJT's North Jersey
-    // Coast Line blue (the Long Branch line), southbound gets LIRR's Port
-    // Jefferson Branch blue (the Huntington line). Acela is its own
-    // distinct shade each way instead.
+    // Northbound Northeast Regional borrows NJT's North Jersey Coast Line
+    // blue (the Long Branch line), so the two directions read apart from
+    // each other at a glance. Southbound deliberately stays at Regional's
+    // own base color (not a separate override) — that base value already
+    // equals what LIRR's Port Jefferson Branch (the Huntington line)
+    // standardizes to on this page, so a hardcoded southbound override
+    // here would fight the standardization LIRR rows actually go through
+    // and the two would drift apart, same as the raw #006ec7 that used to
+    // sit here (the real, unstandardized GTFS color) did. Acela is its
+    // own distinct shade each way instead.
     if (boardKey === "amtrak" && row.direction === "north" && row.serviceType === "regional") {
       rowbg = "#03a3df";
-    } else if (boardKey === "amtrak" && row.direction === "south" && row.serviceType === "regional") {
-      rowbg = "#006ec7";
     } else if (boardKey === "amtrak" && row.direction === "north" && row.serviceType === "acela") {
       rowbg = "#a626aa";
     }
@@ -8196,16 +8199,17 @@ body {
     var rowbg = SERVICE_COLORS[row.serviceType] || SERVICE_COLORS.longdist;
     var stdHex = rowbg.replace("#", "").toLowerCase();
     var rowfg = isYellowish(stdHex) ? "#121212" : "#ffffff";
-    // Northeast Regional borrows its two direction colors from other
-    // operators' own real line colors, so the two directions read apart
-    // from each other at a glance: northbound gets NJT's North Jersey
-    // Coast Line blue (the Long Branch line), southbound gets LIRR's Port
-    // Jefferson Branch blue (the Huntington line). Acela is its own
-    // distinct shade each way instead.
+    // Northbound Northeast Regional borrows NJT's North Jersey Coast Line
+    // blue (the Long Branch line), so the two directions read apart from
+    // each other at a glance. Southbound deliberately stays at Regional's
+    // own base color (not a separate override) — on the combined /trains
+    // page that base value is what LIRR's Port Jefferson Branch (the
+    // Huntington line) standardizes to, so a hardcoded southbound override
+    // here would drift away from that instead of matching it, same as the
+    // raw #006ec7 that used to sit here did. Acela is its own distinct
+    // shade each way instead.
     if (row.direction === "north" && row.serviceType === "regional") {
       rowbg = "#03a3df";
-    } else if (row.direction === "south" && row.serviceType === "regional") {
-      rowbg = "#006ec7";
     } else if (row.direction === "north" && row.serviceType === "acela") {
       rowbg = "#a626aa";
     }
@@ -10575,7 +10579,6 @@ const amtrakNECMapPage = `<!DOCTYPE html>
     function markerColorFor(train) {
       const base = SERVICE_COLORS[train.serviceType] || SERVICE_COLORS.longdist;
       if (train.serviceType === "regional" && train.direction === "north") return "#03a3df";
-      if (train.serviceType === "regional" && train.direction === "south") return "#006ec7";
       if (train.serviceType === "acela" && train.direction === "north") return "#a626aa";
       return base;
     }
